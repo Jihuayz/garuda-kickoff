@@ -1,7 +1,7 @@
 // render.js — menggambar satu frame ke canvas 1280x720.
 // Urutan: tribun → lapangan → gawang → pemain (y naik) → bola →
 // konfeti → HUD (selalu di atas, tanpa goyangan).
-import { PITCH, TEAMS, VIEW, clamp } from './config.js';
+import { CORNER_FLAG, PITCH, TEAMS, VIEW, clamp } from './config.js';
 
 const CROWD_COLORS = ['#ff5a5a', '#ffd23e', '#7ec8ff', '#ffffff', '#ff9f43', '#c084fc'];
 const HELP_TEXT =
@@ -14,6 +14,7 @@ export function renderFrame(ctx, match, time) {
   }
   drawStands(ctx, match, time);
   drawPitch(ctx);
+  drawCornerFlags(ctx);
   drawGoals(ctx);
   drawPlayers(ctx, match, time);
   drawBall(ctx, match);
@@ -141,6 +142,40 @@ function drawPitch(ctx) {
     ctx.arc(x, y, 18, a0, a1);
     ctx.stroke();
   }
+}
+
+function drawCornerFlags(ctx) {
+  // Umbul-umbul di tiap pojok: tiang putih miring ke tengah lapangan
+  // dengan bendera segitiga kecil di ujungnya.
+  const corners = [
+    { x: PITCH.left, y: PITCH.top, dx: 1, dy: 1 },
+    { x: PITCH.right, y: PITCH.top, dx: -1, dy: 1 },
+    { x: PITCH.left, y: PITCH.bottom, dx: 1, dy: -1 },
+    { x: PITCH.right, y: PITCH.bottom, dx: -1, dy: -1 },
+  ];
+  corners.forEach((c, i) => {
+    const inv = 1 / Math.SQRT2;
+    const ux = c.dx * inv;
+    const uy = c.dy * inv;
+    const tipX = c.x + ux * CORNER_FLAG.pole;
+    const tipY = c.y + uy * CORNER_FLAG.pole;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(c.x, c.y);
+    ctx.lineTo(tipX, tipY);
+    ctx.stroke();
+    // Bendera segitiga: alas di ujung tiang, menjorok menyamping.
+    const px = -uy;
+    const py = ux;
+    ctx.fillStyle = CORNER_FLAG.colors[i % CORNER_FLAG.colors.length];
+    ctx.beginPath();
+    ctx.moveTo(tipX, tipY);
+    ctx.lineTo(tipX + ux * 13 + px * 6, tipY + uy * 13 + py * 6);
+    ctx.lineTo(tipX + px * 12, tipY + py * 12);
+    ctx.closePath();
+    ctx.fill();
+  });
 }
 
 function drawGoals(ctx) {
@@ -365,9 +400,14 @@ function drawHud(ctx, match, time) {
     ctx.fillRect(bx, by, bw * match.charge, 14);
   }
 
-  // Bar bantuan kontrol.
+  // Bar bantuan kontrol — dengan latar pil gelap supaya tetap terbaca
+  // di atas penonton yang ramai di tepi bawah layar.
   if (match.state === 'play' || match.state === 'kickoff') {
     ctx.font = '13px system-ui, sans-serif';
+    const helpW = ctx.measureText(HELP_TEXT).width + 24;
+    roundRect(ctx, cx - helpW / 2, VIEW.height - 27, helpW, 20, 10);
+    ctx.fillStyle = 'rgba(8,20,12,0.65)';
+    ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.75)';
     ctx.fillText(HELP_TEXT, cx, VIEW.height - 16);
   }

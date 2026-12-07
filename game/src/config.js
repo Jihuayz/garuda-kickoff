@@ -64,6 +64,10 @@ export const FORMATION = [
   { role: 'FW', number: 5, fx: 0.72, fy: 0.5 },
 ];
 
+// Umbul-umbul sudut lapangan: tiang pendek + bendera segitiga kecil di
+// tiap pojok, warnanya selang-seling merah Garuda dan biru Komodo.
+export const CORNER_FLAG = { pole: 20, colors: ['#e11d2e', '#2563eb'] };
+
 // PRNG deterministik mulberry32 — dipakai preset screenshot (?shot=)
 // supaya tiap render dari seed yang sama selalu identik.
 export function mulberry32(seed) {
